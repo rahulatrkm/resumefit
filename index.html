@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ResumeFit — will your CV get past the filter?</title>
+<meta name="description" content="Paste your CV and a job description and get an honest match score, the keywords you're missing, ATS formatting problems, and stronger rewrites of your bullet points. Free, nothing stored." />
+<meta name="theme-color" content="#0c1424" />
+<meta property="og:title" content="ResumeFit — will your CV get past the filter?" />
+<meta property="og:description" content="Honest CV vs job match score, missing keywords, ATS issues and stronger bullet rewrites. Free." />
+<meta property="og:type" content="website" />
+<style>
+  :root{ --bg:#0c1424; --bg2:#0a1020; --card:#12203a; --line:#25355c; --fg:#f1f5ff; --muted:#aebbdc;
+    --a1:#7fd1a8; --a2:#7bb2ff; --good:#5ee3a0; --warn:#ffc06b; --bad:#ff8095; --focus:#ffd76b; }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; color:var(--fg); line-height:1.6;
+    background:radial-gradient(1100px 560px at 85% -10%,#153050 0,transparent 60%),radial-gradient(900px 500px at 5% 0,#12263f 0,var(--bg) 55%); background-color:var(--bg); min-height:100vh}
+  a{color:var(--a2)}
+  a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--focus); outline-offset:2px}
+  .wrap{max-width:860px; margin:0 auto; padding:34px 18px 80px}
+  .kicker{display:inline-block; font-size:.74rem; letter-spacing:.09em; text-transform:uppercase; color:var(--a1);
+    border:1px solid var(--line); background:rgba(127,209,168,.09); padding:5px 12px; border-radius:999px}
+  h1{font-size:2.3rem; line-height:1.14; margin:.35em 0 .18em; letter-spacing:-.5px}
+  h1 .g{background:linear-gradient(90deg,var(--a1),var(--a2)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:var(--a1)}
+  .lead{color:var(--muted); font-size:1.07rem; max-width:640px}
+  .trust{display:flex; gap:16px; flex-wrap:wrap; margin-top:12px; color:var(--muted); font-size:.86rem}
+  .panel{background:linear-gradient(180deg,var(--card),var(--bg2)); border:1px solid var(--line); border-radius:16px; padding:20px; margin-top:22px}
+  .two{display:grid; grid-template-columns:1fr; gap:16px}
+  @media(min-width:760px){ .two{grid-template-columns:1fr 1fr} }
+  label{font-size:.84rem; color:var(--muted); display:block; margin-bottom:7px; font-weight:600}
+  textarea{width:100%; min-height:190px; resize:vertical; background:#0a1220; color:var(--fg); border:1px solid var(--line);
+    border-radius:12px; padding:13px; font-size:.94rem; line-height:1.5; font-family:inherit}
+  textarea:focus{outline:none; border-color:var(--a1)}
+  .btn{border:0; cursor:pointer; font-weight:750; font-size:1.02rem; color:#08131f;
+    background:linear-gradient(90deg,var(--a1),var(--a2)); padding:13px 26px; border-radius:12px; margin-top:14px}
+  .btn:disabled{opacity:.55; cursor:not-allowed}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--fg); font-weight:600}
+  .hint{color:var(--muted); font-size:.84rem; margin-top:8px}
+  #out{margin-top:22px}
+  .score{display:flex; align-items:center; gap:22px; flex-wrap:wrap}
+  .ring{--v:0; width:120px; height:120px; border-radius:50%; flex:0 0 auto; position:relative;
+    background:conic-gradient(var(--sc) calc(var(--v)*1%), #1b2a48 0)}
+  .ring::after{content:""; position:absolute; inset:11px; background:var(--card); border-radius:50%}
+  .ring b{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:1.9rem; font-weight:800; z-index:2}
+  .sec{margin:24px 0 8px; font-size:1.08rem; display:flex; gap:8px; align-items:center}
+  ul.plain{list-style:none; padding:0}
+  ul.plain li{padding:9px 12px; border:1px solid var(--line); border-radius:10px; margin:7px 0; background:#0d1730}
+  .kw{display:flex; flex-wrap:wrap; gap:7px}
+  .kw span{background:rgba(255,128,149,.14); color:var(--bad); border-radius:999px; padding:5px 12px; font-size:.85rem; font-weight:600}
+  .gap{border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:10px; padding:11px 13px; margin:9px 0; background:#0d1730}
+  .gap b{display:block}
+  .gap .fix{color:var(--muted); font-size:.92rem; margin-top:3px}
+  .rw{border:1px solid var(--line); border-radius:10px; padding:11px 13px; margin:9px 0; background:#0d1730}
+  .rw .b{color:var(--muted); font-size:.9rem; text-decoration:line-through; opacity:.75}
+  .rw .a{color:var(--good); font-weight:600; margin-top:5px}
+  .sumline{background:rgba(123,178,255,.1); border:1px solid var(--line); border-radius:12px; padding:13px; font-style:italic}
+  .loading{display:flex; gap:12px; align-items:center; color:var(--muted)}
+  .spin{width:20px; height:20px; border:3px solid var(--line); border-top-color:var(--a1); border-radius:50%; animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .err{background:rgba(255,128,149,.1); border:1px solid rgba(255,128,149,.35); color:#ffd7de; padding:12px 14px; border-radius:12px}
+  footer{margin-top:38px; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:16px}
+  .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important; transition:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Free · nothing stored · honest feedback</p>
+  <h1>Will your CV get <span class="g">past the filter?</span></h1>
+  <p class="lead">Most applications are screened by keyword-matching software before a human ever reads them. Paste your CV and the job ad — get an honest match score, the words you're missing, and stronger ways to say what you've actually done.</p>
+  <div class="trust"><span>🔒 Nothing saved</span><span>⚡ ~20 seconds</span><span>🎯 Tailored to the job</span></div>
+
+  <main>
+  <div class="panel">
+    <div class="two">
+      <div>
+        <label for="cv">Your CV / résumé (paste the text)</label>
+        <textarea id="cv" placeholder="Paste your CV here — experience, skills, education…"></textarea>
+      </div>
+      <div>
+        <label for="job">The job description (optional but far better with it)</label>
+        <textarea id="job" placeholder="Paste the job ad you're applying for…"></textarea>
+      </div>
+    </div>
+    <button class="btn" id="go">Check my fit →</button>
+    <p class="hint">Tip: paste the plain text, not a PDF. Nothing you paste is stored.</p>
+  </div>
+  <div id="out" role="region" aria-live="polite"></div>
+  </main>
+
+  <footer>
+    <b>ResumeFit</b> — free, no signup, nothing stored. An AI assessment to help you improve your CV — not a hiring decision.
+    · <a href="https://rahulatrkm.github.io/portfolio/">More free tools</a>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const API = "https://plainly-n6ni.onrender.com/api/resume";
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const list = a => (!a||!a.length) ? "" : `<ul class="plain">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+const col = n => n>=70?"var(--good)": n>=45?"var(--warn)":"var(--bad)";
+
+async function run(){
+  const resume=$("#cv").value.trim(), job=$("#job").value.trim();
+  if(resume.length<60){ $("#out").innerHTML=`<div class="panel"><div class="err">Paste more of your CV so it can be assessed properly.</div></div>`; return; }
+  $("#go").disabled=true;
+  $("#out").innerHTML=`<div class="panel"><div class="loading"><div class="spin"></div><b>Reading your CV against the job…</b></div><p class="hint">First run can take ~30s while the free server wakes up.</p></div>`;
+  try{
+    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resume,job})});
+    const d=await r.json(); if(!r.ok) throw new Error(d.error||"Something went wrong.");
+    const s=Math.max(0,Math.min(100,Math.round(d.match_score??0)));
+    let h=`<div class="panel"><div class="score">
+      <div class="ring" style="--v:${s}; --sc:${col(s)}"><b>${s}<span style="font-size:.9rem">%</span></b></div>
+      <div><h2 style="font-size:1.2rem">Match for this role</h2><p style="color:var(--muted);max-width:460px">${esc(d.verdict||"")}</p></div>
+    </div>`;
+    if(d.missing_keywords?.length) h+=`<div class="sec">🔍 Keywords you're missing</div><div class="kw">${d.missing_keywords.map(k=>`<span>${esc(k)}</span>`).join("")}</div><p class="hint">Only add these if they're genuinely true of you — then use the exact wording.</p>`;
+    if(d.strengths?.length) h+=`<div class="sec">✅ What's working</div>${list(d.strengths)}`;
+    if(d.gaps?.length){ h+=`<div class="sec">🧩 Gaps &amp; how to close them</div>`; d.gaps.forEach(g=>h+=`<div class="gap"><b>${esc(g.issue)}</b><div class="fix">${esc(g.fix)}</div></div>`); }
+    if(d.ats_issues?.length) h+=`<div class="sec">🤖 Screening / formatting issues</div>${list(d.ats_issues)}`;
+    if(d.rewrite_suggestions?.length){ h+=`<div class="sec">✍️ Stronger rewrites</div>`; d.rewrite_suggestions.forEach(x=>h+=`<div class="rw"><div class="b">${esc(x.before)}</div><div class="a">${esc(x.after)}</div></div>`); }
+    if(d.summary_line) h+=`<div class="sec">📌 A summary line you could use</div><div class="sumline">${esc(d.summary_line)}</div>`;
+    h+=`<div style="margin-top:18px"><button class="btn ghost" id="copy">Copy full report</button></div></div>`;
+    $("#out").innerHTML=h;
+    $("#copy").addEventListener("click",()=>{
+      const L=[`ResumeFit — ${s}% match`, d.verdict||"", ""];
+      if(d.missing_keywords?.length) L.push("Missing keywords: "+d.missing_keywords.join(", "),"");
+      d.gaps?.forEach(g=>L.push(`Gap: ${g.issue}`,`  Fix: ${g.fix}`));
+      d.rewrite_suggestions?.forEach(x=>L.push(`Before: ${x.before}`,`After:  ${x.after}`,""));
+      if(d.summary_line) L.push("Summary line: "+d.summary_line);
+      navigator.clipboard.writeText(L.join("\n")).then(()=>{$("#copy").textContent="Copied ✓";setTimeout(()=>$("#copy").textContent="Copy full report",1500);});
+    });
+    $("#out").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){
+    $("#out").innerHTML=`<div class="panel"><div class="err">${esc(e.message)}</div><div style="margin-top:10px"><button class="btn ghost" id="rt">Try again</button></div></div>`;
+    $("#rt").addEventListener("click",run);
+  }finally{ $("#go").disabled=false; }
+}
+$("#go").addEventListener("click",run);
+</script>
+</body>
+</html>
