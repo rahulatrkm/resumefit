@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ResumeFit — will your CV get past the filter?</title>
-<meta name="description" content="Paste your CV and a job description and get an honest match score, the keywords you're missing, ATS formatting problems, and stronger rewrites of your bullet points. Free, nothing stored." />
+<meta name="description" content="Upload your CV (PDF or Word) and paste a job description to get an honest match score, the keywords you're missing, ATS formatting problems, and stronger rewrites of your bullet points. Free, nothing stored." />
 <meta name="theme-color" content="#0c1424" />
 <meta property="og:title" content="ResumeFit — will your CV get past the filter?" />
 <meta property="og:description" content="Honest CV vs job match score, missing keywords, ATS issues and stronger bullet rewrites. Free." />
@@ -36,6 +36,19 @@
   .btn:disabled{opacity:.55; cursor:not-allowed}
   .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--fg); font-weight:600}
   .hint{color:var(--muted); font-size:.84rem; margin-top:8px}
+  /* upload */
+  .drop{border:2px dashed var(--line); border-radius:12px; padding:16px; text-align:center; cursor:pointer;
+    transition:border-color .15s, background .15s; background:#0a1220; margin-bottom:10px}
+  .drop:hover,.drop.over{border-color:var(--a1); background:#0c1729}
+  .drop .big{font-size:1.5rem; display:block; margin-bottom:2px}
+  .drop b{font-size:.95rem}
+  .drop small{display:block; color:var(--muted); font-size:.8rem; margin-top:2px}
+  .filechip{display:none; align-items:center; gap:9px; background:rgba(127,209,168,.12); border:1px solid rgba(127,209,168,.35);
+    color:var(--a1); border-radius:10px; padding:8px 12px; font-size:.87rem; margin-bottom:10px; font-weight:600}
+  .filechip.show{display:flex}
+  .filechip button{margin-left:auto; background:none; border:0; color:var(--muted); cursor:pointer; font-size:1rem}
+  .filechip button:hover{color:var(--bad)}
+  .parsing{color:var(--a2); font-size:.85rem; margin-bottom:8px}
   #out{margin-top:22px}
   .score{display:flex; align-items:center; gap:22px; flex-wrap:wrap}
   .ring{--v:0; width:120px; height:120px; border-radius:50%; flex:0 0 auto; position:relative;
@@ -68,14 +81,22 @@
   <p class="kicker">Free · nothing stored · honest feedback</p>
   <h1>Will your CV get <span class="g">past the filter?</span></h1>
   <p class="lead">Most applications are screened by keyword-matching software before a human ever reads them. Paste your CV and the job ad — get an honest match score, the words you're missing, and stronger ways to say what you've actually done.</p>
-  <div class="trust"><span>🔒 Nothing saved</span><span>⚡ ~20 seconds</span><span>🎯 Tailored to the job</span></div>
+  <div class="trust"><span>� Upload PDF or Word</span><span>�🔒 Nothing saved</span><span>⚡ ~20 seconds</span><span>🎯 Tailored to the job</span></div>
 
   <main>
   <div class="panel">
     <div class="two">
       <div>
-        <label for="cv">Your CV / résumé (paste the text)</label>
-        <textarea id="cv" placeholder="Paste your CV here — experience, skills, education…"></textarea>
+        <label for="cv">Your CV / résumé</label>
+        <div class="drop" id="drop" role="button" tabindex="0" aria-label="Upload your CV as PDF, Word document or text file">
+          <span class="big" aria-hidden="true">📄</span>
+          <b>Upload your CV</b>
+          <small>PDF, DOCX or TXT — or drag &amp; drop. Your file is read in your browser and never uploaded.</small>
+          <input type="file" id="file" accept=".pdf,.docx,.txt,.md,application/pdf,text/plain" hidden />
+        </div>
+        <div class="filechip" id="chip"><span id="chipName"></span><button type="button" id="chipX" aria-label="Remove file">✕</button></div>
+        <div class="parsing" id="parsing" hidden>Reading your file…</div>
+        <textarea id="cv" placeholder="…or paste your CV text here — experience, skills, education…"></textarea>
       </div>
       <div>
         <label for="job">The job description (optional but far better with it)</label>
@@ -83,7 +104,7 @@
       </div>
     </div>
     <button class="btn" id="go">Check my fit →</button>
-    <p class="hint">Tip: paste the plain text, not a PDF. Nothing you paste is stored.</p>
+    <p class="hint">Your CV is read inside your browser — the file itself is never uploaded. Only the text is sent for analysis, and nothing is stored.</p>
   </div>
   <div id="out" role="region" aria-live="polite"></div>
   </main>
@@ -101,6 +122,68 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const list = a => (!a||!a.length) ? "" : `<ul class="plain">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
 const col = n => n>=70?"var(--good)": n>=45?"var(--warn)":"var(--bad)";
+
+/* ---------------- file upload: parsed 100% in the browser ---------------- */
+function loadScript(src){
+  return new Promise((res,rej)=>{
+    if(document.querySelector(`script[src="${src}"]`)) return res();
+    const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("Couldn't load the file reader. Check your connection."));
+    document.head.appendChild(s);
+  });
+}
+async function readPdf(file){
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const buf=await file.arrayBuffer();
+  const pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
+  let out=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p);
+    const tc=await page.getTextContent();
+    // group items into lines by vertical position so bullets/sections survive
+    const lines={};
+    for(const it of tc.items){
+      const y=Math.round(it.transform[5]);
+      (lines[y]=lines[y]||[]).push(it.str);
+    }
+    out.push(Object.keys(lines).sort((a,b)=>b-a).map(y=>lines[y].join(" ").replace(/\s+/g," ").trim()).filter(Boolean).join("\n"));
+  }
+  return out.join("\n").trim();
+}
+async function readDocx(file){
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+  const buf=await file.arrayBuffer();
+  const r=await window.mammoth.extractRawText({arrayBuffer:buf});
+  return (r.value||"").trim();
+}
+async function handleFile(file){
+  if(!file) return;
+  if(file.size > 10*1024*1024){ alert("That file is larger than 10 MB — please upload a smaller CV."); return; }
+  const name=file.name.toLowerCase();
+  $("#parsing").hidden=false; $("#chip").classList.remove("show");
+  try{
+    let text="";
+    if(name.endsWith(".pdf")) text=await readPdf(file);
+    else if(name.endsWith(".docx")) text=await readDocx(file);
+    else if(name.endsWith(".doc")) throw new Error("Old .doc files aren't supported — please save as PDF or DOCX.");
+    else text=await file.text();
+    text=text.replace(/\n{3,}/g,"\n\n").trim();
+    if(text.length<40) throw new Error("Couldn't read much text from that file. If it's a scanned image, please paste the text instead.");
+    $("#cv").value=text;
+    $("#chipName").textContent=`${file.name} — ${text.length.toLocaleString()} characters read`;
+    $("#chip").classList.add("show");
+  }catch(e){
+    alert(e.message||"Couldn't read that file. Try a PDF, DOCX or plain text — or paste the text.");
+  }finally{ $("#parsing").hidden=true; }
+}
+const drop=$("#drop");
+drop.addEventListener("click",()=>$("#file").click());
+drop.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("#file").click(); }});
+$("#file").addEventListener("change",e=>handleFile(e.target.files[0]));
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault(); drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault(); drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>handleFile(e.dataTransfer.files[0]));
+$("#chipX").addEventListener("click",()=>{ $("#chip").classList.remove("show"); $("#file").value=""; $("#cv").value=""; });
 
 async function run(){
   const resume=$("#cv").value.trim(), job=$("#job").value.trim();
