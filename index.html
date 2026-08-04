@@ -220,17 +220,70 @@ const esc = s => String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt
 const list = a => (!a||!a.length) ? "" : `<ul class="plain">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
 const col = n => n>=70?"var(--good)": n>=45?"var(--warn)":"var(--bad)";
 
-/* ---------------- file upload: parsed 100% in the browser ---------------- */
-function loadScript(src){
+/* ---------------- file upload: parsed 100% in the browser ----------------
+
+   The page promises your CV is read here and never uploaded, and that promise
+   rests entirely on code fetched from a CDN. Without an integrity hash, anyone
+   who could alter what that CDN serves — or anyone able to intercept it — would
+   be running their own script inside this page, with the parsed text of your CV
+   in hand and nothing to stop them sending it elsewhere. So every byte of
+   borrowed code is checked against a hash pinned here before it is allowed to
+   run, and if it does not match, the page refuses to read the file rather than
+   quietly carrying on.
+
+   The pdf.js worker cannot carry an integrity attribute, because pdf.js fetches
+   it itself. It is fetched here instead, checked the same way, and handed over
+   as a blob so nothing unverified ever executes. */
+const CDN = {
+  pdf: {
+    url: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+    sri: "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e",
+  },
+  pdfWorker: {
+    url: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+    sri: "sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2",
+  },
+  mammoth: {
+    url: "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js",
+    sri: "sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz",
+  },
+};
+const TAMPERED = "The file reader did not match its expected fingerprint, so it was not run. " +
+  "Your CV has not been read. Paste the text instead.";
+
+function loadScript(src, integrity){
   return new Promise((res,rej)=>{
     if(document.querySelector(`script[src="${src}"]`)) return res();
-    const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("Couldn't load the file reader. Check your connection."));
+    const s=document.createElement("script");
+    s.src=src;
+    if(integrity){ s.integrity=integrity; s.crossOrigin="anonymous"; }
+    s.onload=res;
+    s.onerror=()=>rej(new Error(integrity ? TAMPERED : "Couldn't load the file reader. Check your connection."));
     document.head.appendChild(s);
   });
 }
+
+async function sriOf(bytes){
+  const digest = await crypto.subtle.digest("SHA-384", bytes);
+  let bin = "";
+  for(const b of new Uint8Array(digest)) bin += String.fromCharCode(b);
+  return "sha384-" + btoa(bin);
+}
+
+let workerBlobUrl = null;
+async function verifiedWorkerUrl(){
+  if(workerBlobUrl) return workerBlobUrl;
+  const res = await fetch(CDN.pdfWorker.url, { mode: "cors" });
+  if(!res.ok) throw new Error("Couldn't load the file reader. Check your connection.");
+  const bytes = await res.arrayBuffer();
+  if(await sriOf(bytes) !== CDN.pdfWorker.sri) throw new Error(TAMPERED);
+  workerBlobUrl = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
+  return workerBlobUrl;
+}
+
 async function readPdf(file){
-  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  await loadScript(CDN.pdf.url, CDN.pdf.sri);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = await verifiedWorkerUrl();
   const buf=await file.arrayBuffer();
   const pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
   let out=[];
@@ -248,7 +301,7 @@ async function readPdf(file){
   return out.join("\n").trim();
 }
 async function readDocx(file){
-  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+  await loadScript(CDN.mammoth.url, CDN.mammoth.sri);
   const buf=await file.arrayBuffer();
   const r=await window.mammoth.extractRawText({arrayBuffer:buf});
   return (r.value||"").trim();
