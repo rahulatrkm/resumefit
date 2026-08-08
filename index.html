@@ -134,6 +134,50 @@
   .rw .a{color:var(--good); font-weight:600; margin-top:6px; font-size:14.5px}
   .sumline{background:var(--accent-soft); border:1px solid var(--line); border-left:3px solid var(--accent);
     border-radius:8px; padding:13px 15px; font-size:14.5px; color:var(--text-2)}
+
+  /* engine picker */
+  .engines{border:0; padding:0; margin:0 0 16px}
+  .engines legend{padding:0; font-size:13.5px; font-weight:600; margin-bottom:8px}
+  .engrow{display:grid; grid-template-columns:1fr; gap:8px}
+  @media(min-width:760px){ .engrow{grid-template-columns:repeat(3,1fr)} }
+  .eng{display:block; border:1px solid var(--line-2); border-radius:10px; padding:11px 13px;
+    cursor:pointer; background:var(--raised); transition:.15s}
+  .eng:hover{border-color:var(--accent)}
+  .eng input{position:absolute; opacity:0; width:0; height:0}
+  .eng b{display:block; font-size:14px; font-weight:650}
+  .eng small{display:block; color:var(--text-3); font-size:12.5px; margin-top:3px; line-height:1.45}
+  .eng:has(input:checked){border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent)}
+  .eng:has(input:focus-visible){outline:2px solid var(--accent); outline-offset:2px}
+
+  /* job link */
+  .urlrow{display:flex; gap:8px; margin-bottom:9px}
+  .urlrow input{flex:1; min-width:0; font:inherit; font-size:14px; padding:10px 12px;
+    border:1px solid var(--line-2); border-radius:8px; background:var(--surface); color:var(--text)}
+  .urlrow button{flex:0 0 auto; padding:10px 15px; font-size:14px}
+  .urlnote{font-size:13px; margin-bottom:9px; color:var(--text-2)}
+  .urlnote.bad{color:var(--bad)}
+
+  /* deterministic report */
+  .bars{margin:14px 0 4px}
+  .bar{margin:10px 0}
+  .bar .lab{display:flex; justify-content:space-between; font-size:13.5px; font-weight:600; margin-bottom:5px}
+  .bar .track{height:8px; border-radius:5px; background:var(--raised); border:1px solid var(--line); overflow:hidden}
+  .bar .fill{height:100%; border-radius:4px}
+  .chk{display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line)}
+  .chk:first-of-type{border-top:0}
+  .chk .mark{flex:0 0 auto; width:19px; height:19px; border-radius:50%; display:grid; place-items:center;
+    font-size:11px; font-weight:700; color:#fff; margin-top:1px}
+  .chk .t{font-size:14.3px; font-weight:600}
+  .chk .f{color:var(--text-2); font-size:13.7px; margin-top:3px}
+  .chk.ok .t{font-weight:550; color:var(--text-2)}
+  .lvl{font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+    padding:2px 7px; border-radius:20px; margin-left:7px; vertical-align:1px}
+  .kw.have span{background:var(--good-soft); color:var(--good)}
+  .kw span em{font-style:normal; opacity:.7; font-size:11px; margin-left:5px}
+  .enginfo{font-size:12.5px; color:var(--text-3); margin-top:14px; padding-top:12px; border-top:1px solid var(--line)}
+  details.why{margin-top:12px}
+  details.why summary{cursor:pointer; font-size:13.5px; font-weight:600}
+  details.why div{margin-top:8px; color:var(--text-2); font-size:13.5px; line-height:1.6}
 </style>
 
 <link rel="canonical" href="https://rahulatrkm.github.io/resumefit/" />
@@ -177,8 +221,8 @@
 <div class="wrap">
   <p class="kicker">Free · nothing stored · honest feedback</p>
   <h1>Will your CV get <span class="g">past the filter?</span></h1>
-  <p class="lead">Most applications are screened by keyword-matching software before a human ever reads them. Paste your CV and the job ad — get an honest match score, the words you're missing, and stronger ways to say what you've actually done.</p>
-  <div class="trust"><span>Upload PDF or Word</span><span>Nothing saved</span><span>About 20 seconds</span><span>Tailored to the job</span></div>
+  <p class="lead">Most applications are screened by keyword-matching software before a human ever reads them. Give it your CV and the job — by link or pasted — and get a score you can reproduce: what a parser can actually read off your CV, which of the job's words are missing, and how to say what you've really done.</p>
+  <div class="trust"><span>Upload PDF or Word</span><span>Nothing saved</span><span>Instant, in your browser</span><span>Or a full AI review</span></div>
 
   <main>
   <div class="panel">
@@ -196,25 +240,560 @@
         <textarea id="cv" placeholder="…or paste your CV text here — experience, skills, education…"></textarea>
       </div>
       <div>
-        <label for="job">The job description (optional but far better with it)</label>
-        <textarea id="job" placeholder="Paste the job ad you're applying for…"></textarea>
+        <label for="joburl">The job</label>
+        <div class="urlrow">
+          <input type="url" id="joburl" placeholder="Paste a link to the job ad…" autocomplete="off" spellcheck="false" aria-describedby="urlnote" />
+          <button type="button" class="btn ghost" id="fetchjob">Fetch</button>
+        </div>
+        <div class="urlnote" id="urlnote" hidden></div>
+        <textarea id="job" placeholder="…or paste the job ad text here — it works the same either way"></textarea>
       </div>
     </div>
+
+    <fieldset class="engines">
+      <legend>How should it be scored?</legend>
+      <div class="engrow">
+        <label class="eng">
+          <input type="radio" name="engine" value="ats" checked />
+          <b>ATS check</b>
+          <small>What screening software can actually read, plus keyword coverage. Runs in your browser, instantly, same answer every time.</small>
+        </label>
+        <label class="eng">
+          <input type="radio" name="engine" value="ai" />
+          <b>AI review</b>
+          <small>A written critique of how you fit this job, with gaps and stronger rewrites. Judgement, not arithmetic.</small>
+        </label>
+        <label class="eng">
+          <input type="radio" name="engine" value="hr" />
+          <b>HackerRank rubric</b>
+          <small>HackerRank's open-source intern-screening rubric, applied to your CV. Heavily weighted to open source and projects.</small>
+        </label>
+      </div>
+    </fieldset>
+
     <button class="btn" id="go">Check my fit →</button>
-    <p class="hint">Your CV is read inside your browser — the file itself is never uploaded. Only the text is sent for analysis, and nothing is stored.</p>
+    <p class="hint">Your CV is read inside your browser — the file itself is never uploaded. The ATS check never leaves this page at all; the other two send only the text, and nothing is stored.</p>
   </div>
   <div id="out" role="region" aria-live="polite"></div>
   </main>
 
   <footer>
-    <b>ResumeFit</b> — free, no signup, nothing stored. An AI assessment to help you improve your CV — not a hiring decision.
+    <b>ResumeFit</b> — free, no signup, nothing stored. A check on how your CV reads to screening software, and an assessment to help you improve it — not a hiring decision.
     · <a href="https://rahulatrkm.github.io/portfolio/">More free tools</a>
   </footer>
 </div>
 
 <script>
+/* ---------------- ATS engine ----------------
+
+   Everything in here is deterministic and runs in this page. The same CV and
+   the same job ad always produce the same number, and every point is traceable
+   to a rule you can read below. That is the whole reason it exists: the AI
+   review is good at judgement and bad at arithmetic, and it cannot tell you
+   *why* it said 72 rather than 68, or give you the same answer twice.
+
+   What real applicant tracking software actually does is duller than people
+   imagine. It converts the file to text, tries to find your contact details,
+   splits the text into sections by looking for headings it recognises, tries to
+   parse your dates, and then matches words from the job ad. It does not reason.
+   So the checks here are about being *legible to a parser*, not about being a
+   good candidate — a brilliant engineer with a two-column CV can score badly
+   here, and that is the point, because that is what happens to them in the real
+   pipeline. */
 "use strict";
-const API = "https://plainly-n6ni.onrender.com/api/resume";
+window.ATS = (function () {
+
+  /* Terms that mean the same thing to a human and different things to a string
+     comparison. Each line is one concept; the first entry is the one shown in
+     the report, so it is whichever form a person would actually write — the
+     acronym for SQL and REST, the words for machine learning. */
+  const ALIASES = [
+    ["javascript", "js", "ecmascript", "es6", "es2015"],
+    ["typescript", "ts"],
+    ["python", "py", "python3"],
+    ["c#", "csharp", "c sharp", "dotnet", ".net"],
+    ["c++", "cpp", "cplusplus"],
+    ["kubernetes", "k8s"],
+    ["docker", "containers", "containerisation", "containerization"],
+    ["postgresql", "postgres", "psql"],
+    ["sql server", "microsoft sql server", "mssql", "t-sql", "tsql"],
+    ["mongodb", "mongo"],
+    ["aws", "amazon web services"],
+    ["google cloud", "gcp", "google cloud platform"],
+    ["azure", "microsoft azure"],
+    ["ci/cd", "ci", "cicd", "continuous integration", "continuous delivery"],
+    ["react", "reactjs", "react.js"],
+    ["node.js", "node", "nodejs"],
+    ["vue", "vuejs", "vue.js"],
+    ["angular", "angularjs"],
+    ["machine learning", "ml"],
+    ["artificial intelligence", "ai"],
+    ["nlp", "natural language processing"],
+    ["llm", "large language model", "llms"],
+    ["ux", "user experience"],
+    ["ui", "user interface"],
+    ["seo", "search engine optimisation", "search engine optimization"],
+    ["crm", "customer relationship management"],
+    ["erp", "enterprise resource planning"],
+    ["kpi", "key performance indicator", "kpis"],
+    ["qa", "quality assurance"],
+    ["tdd", "test driven development"],
+    ["oop", "object oriented programming", "object oriented"],
+    ["rest", "restful", "rest api", "rest apis", "representational state transfer"],
+    ["graphql", "graph ql"],
+    ["sql", "structured query language"],
+    ["etl", "extract transform load"],
+    ["business intelligence", "bi"],
+    ["accounts payable", "ap"],
+    ["accounts receivable", "ar"],
+    ["p&l", "profit and loss", "pnl"],
+    ["project management", "pm"],
+    ["saas", "software as a service"],
+    ["api", "apis", "application programming interface"],
+    ["git", "version control", "source control"],
+    ["agile", "scrum", "kanban", "sprint"],
+    ["stakeholder management", "stakeholder"],
+    ["bachelor", "bachelors", "bsc", "b.sc", "ba", "bs", "b.tech", "btech", "undergraduate degree"],
+    ["master", "masters", "msc", "m.sc", "ma", "ms", "m.tech", "mtech", "postgraduate degree"],
+  ];
+
+  const CANON = (() => {
+    const m = new Map();
+    for (const row of ALIASES) for (const v of row) m.set(v, row[0]);
+    return m;
+  })();
+
+  /* Words that carry no matching signal. Kept deliberately short: an
+     over-eager stoplist silently deletes real requirements. */
+  const STOP = new Set(("a an the and or but if then than that this these those of in on at to for with by from as is are was " +
+    "were be been being have has had do does did will would can could should may might must shall you your we our us they " +
+    "their it its who whom which what when where why how all any both each few more most other some such no nor not only " +
+    "own same so too very s t just don now here there about into over under again further once he she his her him them i me my " +
+    "am also across per via within without across upon while during before after above below between through").split(" "));
+
+  /* Phrases that appear in almost every job ad and describe the employer, not
+     the job. Left in, they crowd out the actual requirements. */
+  const BOILER = ("equal opportunity employer|regardless of race|without regard to|reasonable accommodation|" +
+    "competitive salary|health insurance|dental|401k|pension|paid time off|holiday allowance|" +
+    "we are looking for|about us|about the role|join our team|apply now|click here|" +
+    "diversity and inclusion|background check|drug screen|visa sponsorship|full time|part time|" +
+    "years of experience|year of experience").split("|");
+
+  const strip = s => String(s == null ? "" : s)
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")   // accents off, so café == cafe
+    .replace(/[\u2010-\u2015]/g, "-")                     // every kind of dash
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
+    .toLowerCase();
+
+  /* Deliberately crude: plurals and a couple of verb endings only. Anything
+     cleverer starts merging words that are not the same. */
+  function stem(w) {
+    if (w.length < 4) return w;
+    if (/(ss|us|is)$/.test(w)) return w;
+    if (/ies$/.test(w)) return w.slice(0, -3) + "y";
+    if (/(ches|shes|xes|zes|ses)$/.test(w)) return w.slice(0, -2);
+    if (/s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+
+  const WORD = /[a-z0-9][a-z0-9+#.&/-]*/g;
+  // Trailing punctuation would otherwise make "docker." a different term.
+  const tidy = w => w.replace(/[.\-/&]+$/, "");
+  function words(text) { return (strip(text).match(WORD) || []).map(tidy).filter(Boolean); }
+
+  /** One term reduced to the form used for comparison, aliases resolved. */
+  function canon(term) {
+    const t = strip(term).replace(/\s+/g, " ").trim();
+    if (CANON.has(t)) return CANON.get(t);
+    const stemmed = t.split(" ").map(stem).join(" ");
+    return CANON.get(stemmed) || stemmed;
+  }
+
+  /** Every form a term could legitimately appear as, for searching. */
+  function forms(term) {
+    const c = canon(term);
+    const row = ALIASES.find(r => r[0] === c);
+    const out = new Set(row ? row : [c]);
+    out.add(strip(term).trim());
+    return [...out].filter(Boolean);
+  }
+
+  /* Requirements hide under headings like these, and a term found under one of
+     them matters far more than the same term in the company blurb. */
+  const REQ_HEAD = /(requirement|qualification|what you.{0,3}ll need|what we.{0,3}re looking for|must have|skills|experience|responsibilit|you will|you.{0,3}ll|about you|essential|desired|preferred|nice to have|bonus)/i;
+  const MUST = /(required|must have|must-have|essential|minimum|at least|proven|strong|expert|deep|extensive|mandatory)/i;
+  const NICE = /(nice to have|nice-to-have|preferred|desirable|bonus|plus|advantage|ideally|would be great|a plus)/i;
+
+  /* Verbs and qualifiers a job ad wraps around the actual requirement. On their
+     own they are not skills, and a phrase that begins or ends with one is
+     nearly always junk: "strong experience", "know python", "need someone". */
+  const FILLER = new Set(("experience experiences strong proven expert expertise knowledge familiarity familiar exposure " +
+    "understanding ability able skill skills year years working work worked works know knows need needs needed " +
+    "someone looking must required require requires plus good great excellent solid hands deep extensive demonstrated " +
+    "track record background using use used usage well comfortable proficient proficiency competent " +
+    "minimum least ideal ideally desirable preferred bonus advantage writing written write design designing designed " +
+    "build building built develop developing developed").split(" "));
+
+  /** Split a job ad into lines tagged with how much weight they carry. */
+  function jobLines(job) {
+    const raw = String(job || "").split(/\r?\n/);
+    const out = [];
+    let heading = "", inReq = false, inNice = false;
+    for (const line of raw) {
+      const t = line.trim();
+      if (!t) continue;
+      const bullet = /^\s*([-*•·‣◦▪–—]|\d+[.)])\s+/.test(line);
+      const wordsIn = t.split(/\s+/).length;
+      /* A bulleted line is never a heading. Without that guard, "- Must have 5+
+         years writing Go or Python" matched the requirements pattern and was
+         discarded as a heading, taking half the job ad with it. */
+      const isHeading = !bullet && t.length < 60 && (
+        (/[:：]$/.test(t) && wordsIn <= 8) ||
+        (/^[A-Z][A-Za-z /&'’-]*$/.test(t) && wordsIn <= 4) ||
+        (REQ_HEAD.test(t) && wordsIn <= 5)
+      );
+      if (isHeading) {
+        heading = t;
+        inReq = REQ_HEAD.test(t);
+        inNice = NICE.test(t);
+        continue;
+      }
+      const nice = NICE.test(t) || inNice;
+      out.push({
+        text: t,
+        heading,
+        // A bullet under a requirements heading is the job. A sentence in the
+        // company description is not.
+        weight: (inReq ? 2 : 1) * (bullet ? 1.5 : 1),
+        must: !nice && (MUST.test(t) || inReq),
+        nice,
+      });
+    }
+    return out;
+  }
+
+  const isBoiler = t => BOILER.some(b => t.includes(b));
+
+  /**
+   * Pull the terms a job ad is really asking for.
+   * Single words and two/three-word phrases, ranked by where they appear and
+   * how often, with the employer boilerplate dropped.
+   */
+  function jobTerms(job, limit = 26) {
+    const lines = jobLines(job);
+    const seen = new Map();
+
+    const add = (term, line) => {
+      const c = canon(term);
+      if (!c || c.length < 2) return;
+      if (STOP.has(c) || FILLER.has(c)) return;
+      // "5+", "2024", "10x": quantities, not requirements.
+      if (/^[\d]/.test(c) && !/[a-z]{2}/.test(c)) return;
+      const cur = seen.get(c) || { term: c, display: term.trim(), weight: 0, hits: 0, must: false, nice: false };
+      cur.weight += line.weight;
+      cur.hits += 1;
+      cur.must = cur.must || line.must;
+      cur.nice = cur.nice || line.nice;
+      // Prefer the longest natural spelling seen, it reads better in the report.
+      if (term.trim().length > cur.display.length) cur.display = term.trim();
+      seen.set(c, cur);
+    };
+
+    for (const line of lines) {
+      const low = strip(line.text);
+      if (isBoiler(low)) continue;
+      const w = (low.match(WORD) || []).map(tidy).filter(Boolean);
+      for (let i = 0; i < w.length; i++) {
+        if (!STOP.has(w[i]) && !FILLER.has(w[i])) add(w[i], line);
+        // Phrases are only interesting when no stopword sits inside them and
+        // neither end is a filler verb.
+        for (let n = 2; n <= 3 && i + n <= w.length; n++) {
+          const span = w.slice(i, i + n);
+          if (span.some(x => STOP.has(x))) continue;
+          if (FILLER.has(span[0]) || FILLER.has(span[span.length - 1])) continue;
+          add(span.join(" "), line);
+        }
+      }
+    }
+
+    const all = [...seen.values()];
+    const known = new Set(ALIASES.map(r => r[0]));
+    // Multi-word terms are far more specific, so they earn a bonus.
+    for (const t of all) t.rank = t.weight * (1 + .6 * (t.term.split(" ").length - 1)) * (t.must ? 1.35 : 1) * (t.nice ? .7 : 1);
+    all.sort((a, b) => b.rank - a.rank || a.term.localeCompare(b.term));
+
+    // Drop a short term when a longer one containing it already made the cut —
+    // unless the short one is a skill in its own right, or "PostgreSQL" gets
+    // swallowed by whatever sentence happened to mention it.
+    const out = [];
+    for (const t of all) {
+      if (!known.has(t.term) && out.some(o => o.term !== t.term && o.term.includes(t.term))) continue;
+      out.push(t);
+      if (out.length >= limit) break;
+    }
+    // "REST APIs" and "APIs" canonicalise to two different concepts but read as
+    // one thing, so the shorter is dropped from the report as noise.
+    return out.filter(t => !out.some(o => o !== t
+      && o.display.length > t.display.length
+      && strip(o.display).includes(strip(t.display))));
+  }
+
+  /** Is this term present in the CV, in any of its legitimate spellings? */
+  function hasTerm(cvLower, cvStemmed, term) {
+    for (const f of forms(term)) {
+      if (!f) continue;
+      if (/[^a-z0-9 ]/.test(f)) {                      // c++, c#, ci/cd, .net
+        if (cvLower.includes(f)) return true;
+        continue;
+      }
+      const parts = f.split(" ");
+      if (parts.length === 1) {
+        if (cvStemmed.has(stem(parts[0]))) return true;
+      } else if (cvLower.includes(f) || cvStemmed.has(parts.map(stem).join(" "))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+  // Deliberately loose — international formats vary wildly and a false miss
+  // here would tell someone to fix something that is not broken.
+  const PHONE = /(\+?\d[\d\s().-]{7,}\d)/;
+  const LINK = /(linkedin\.com\/|github\.com\/|gitlab\.com\/|https?:\/\/|www\.)/i;
+
+  const SECTIONS = [
+    { key: "experience", label: "Experience", re: /^\s*(work\s+)?(experience|employment|professional\s+experience|career|work\s+history)\b/im },
+    { key: "education", label: "Education", re: /^\s*(education|academic|qualifications)\b/im },
+    { key: "skills", label: "Skills", re: /^\s*(skills|technical\s+skills|core\s+competenc|technologies|expertise)\b/im },
+  ];
+
+  const DATE_RANGE = new RegExp(
+    "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s*\\d{4}\\s*(-|to|–|—|until)\\s*((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s*\\d{4}|present|current|now)" +
+    "|\\b(19|20)\\d{2}\\s*(-|to|–|—)\\s*((19|20)\\d{2}|present|current|now)\\b" +
+    "|\\b\\d{1,2}/(19|20)\\d{2}\\s*(-|to|–|—)\\s*(\\d{1,2}/(19|20)\\d{2}|present|current)\\b", "i");
+
+  /**
+   * The machine-readability checks. `meta` carries what the PDF reader saw —
+   * columns, header text, whether there was a text layer at all — and is
+   * absent when the CV was pasted, in which case those checks are skipped
+   * rather than guessed at.
+   */
+  function parseChecks(resume, meta) {
+    meta = meta || {};
+    const text = String(resume || "");
+    const low = strip(text);
+    const out = [];
+    const fail = (id, level, title, fix) => out.push({ id, level, ok: false, title, fix });
+    const pass = (id, title) => out.push({ id, level: "ok", ok: true, title, fix: "" });
+
+    if (meta.noTextLayer) {
+      fail("textlayer", "critical", "This PDF has no text in it — it is a picture of a CV",
+        "Export a real PDF from Word or Google Docs rather than scanning or exporting an image. Most screeners extract nothing at all from this and score it zero.");
+    } else if (meta.pages) {
+      pass("textlayer", "The PDF has a proper text layer");
+    }
+
+    EMAIL.test(text) ? pass("email", "An email address is findable")
+      : fail("email", "critical", "No email address found",
+        "Put a plain email address in the body of the CV, not only in the header or inside an image.");
+
+    PHONE.test(text) ? pass("phone", "A phone number is findable")
+      : fail("phone", "major", "No phone number found",
+        "Add a phone number as plain digits. Screeners key records on email and phone.");
+
+    LINK.test(text) ? pass("link", "A profile or portfolio link is present")
+      : fail("link", "minor", "No LinkedIn, GitHub or portfolio link",
+        "Add one link written out in full so it survives being turned into plain text.");
+
+    for (const s of SECTIONS) {
+      s.re.test(text) ? pass("sec_" + s.key, `A recognisable "${s.label}" heading`)
+        : fail("sec_" + s.key, s.key === "skills" ? "minor" : "major", `No standard "${s.label}" heading`,
+          `Name the section exactly "${s.label}". Parsers split a CV on headings they recognise, and invented names like "My Journey" leave whole sections unassigned.`);
+    }
+
+    DATE_RANGE.test(text) ? pass("dates", "Employment dates are in a parseable form")
+      : fail("dates", "major", "No date ranges a parser can read",
+        'Write dates as "Mar 2021 – Jun 2023". Ranges without a month, or written with unusual dashes, often come back as no dates at all.');
+
+    if (meta.columns) {
+      fail("columns", "critical", "The layout is in two columns",
+        "Rebuild it as a single column. Extraction reads straight across the page, so two columns come out interleaved into nonsense — this is the single most damaging thing on this list.");
+    } else if (meta.pages) {
+      pass("columns", "Single-column layout");
+    }
+
+    if (meta.headerFooterChars > 40) {
+      fail("headerfooter", "major", "Text is sitting in the page header or footer",
+        "Move anything that matters — especially contact details — into the body. A good many parsers drop the margins entirely.");
+    }
+
+    if (meta.tables) {
+      fail("tables", "major", "The layout looks like it uses tables",
+        "Replace table layouts with plain paragraphs and bullets. Cells are frequently read out of order.");
+    }
+
+    const wordCount = (low.match(WORD) || []).length;
+    if (wordCount < 250) {
+      fail("length", "major", `Very short — about ${wordCount} words`,
+        "Under roughly 250 words there is usually too little for either a parser or a person to work with.");
+    } else if (wordCount > 1400) {
+      fail("length", "minor", `Very long — about ${wordCount} words`,
+        "Over about 1400 words the relevant material gets buried. Two pages is the practical ceiling for most roles.");
+    } else {
+      pass("length", `Sensible length — about ${wordCount} words`);
+    }
+
+    // Ligature and encoding damage: "ﬁnance" and friends do not match "finance".
+    const weird = (text.match(/[\uFB00-\uFB06\uFFFD]/g) || []).length;
+    if (weird > 2) {
+      fail("glyphs", "major", "Characters came out damaged when the text was extracted",
+        "Some fonts export ligatures as single glyphs, so words like \u201cfinance\u201d stop matching. Re-export the PDF with a standard font.");
+    }
+
+    return out;
+  }
+
+  const PENALTY = { critical: 14, major: 7, minor: 3 };
+
+  /**
+   * Work out what the page *looks* like from the positioned text a PDF reader
+   * hands back, so the layout checks are based on measurement rather than on
+   * asking the user what their CV looks like.
+   *
+   * `pages` is [{ w, h, items: [{ x, y, width, str }] }] — exactly the shape
+   * pdf.js gives, rearranged. Kept as a pure function so it can be tested
+   * against synthetic layouts instead of against real PDFs in a real browser.
+   */
+  function layout(pages) {
+    const meta = { pages: pages.length, columns: false, headerFooterChars: 0, noTextLayer: false, tables: false };
+    if (!pages.length) return meta;
+
+    let totalChars = 0, columnPages = 0, tablePages = 0;
+
+    for (const pg of pages) {
+      const items = (pg.items || []).filter(it => (it.str || "").trim());
+      for (const it of items) totalChars += (it.str || "").length;
+
+      // Anything in the top or bottom twentieth of the page. Plenty of parsers
+      // discard that band, so contact details up there are simply lost.
+      for (const it of items) {
+        if (it.y > pg.h * .94 || it.y < pg.h * .06) meta.headerFooterChars += (it.str || "").length;
+      }
+
+      if (items.length < 30) continue;
+
+      /* A two-column page has a vertical corridor no text ever crosses, with a
+         real share of the page on each side. Scanning for the emptiest corridor
+         is more robust than clustering x positions, which a centred heading or
+         a wide table row throws off. */
+      let bestGapCrossings = Infinity, bestSplit = 0;
+      for (let f = .35; f <= .65; f += .01) {
+        const split = pg.w * f;
+        let crossings = 0;
+        for (const it of items) {
+          const x0 = it.x, x1 = it.x + (it.width || 0);
+          if (x0 < split - 2 && x1 > split + 2) crossings++;
+        }
+        if (crossings < bestGapCrossings) { bestGapCrossings = crossings; bestSplit = split; }
+      }
+      const left = items.filter(it => it.x + (it.width || 0) / 2 < bestSplit).length;
+      const right = items.length - left;
+      const share = Math.min(left, right) / items.length;
+      if (bestGapCrossings <= Math.max(1, items.length * .01) && share > .2) columnPages++;
+
+      /* Tables: several rows that each start text at the same three or more x
+         positions. Deliberately strict — a skills list wrapped onto two lines
+         must not be reported as a table the user then goes and "fixes". */
+      const rows = new Map();
+      for (const it of items) {
+        const key = Math.round(it.y / 4);
+        (rows.get(key) || rows.set(key, []).get(key)).push(Math.round(it.x / 5) * 5);
+      }
+      const wide = [...rows.values()].filter(xs => new Set(xs).size >= 4);
+      if (wide.length >= 5) {
+        const tally = new Map();
+        for (const xs of wide) for (const x of new Set(xs)) tally.set(x, (tally.get(x) || 0) + 1);
+        const aligned = [...tally.values()].filter(n => n >= 5).length;
+        if (aligned >= 4) tablePages++;
+      }
+    }
+
+    meta.columns = columnPages > 0;
+    meta.tables = tablePages > 0;
+    // Roughly a hundred characters a page is far below any real CV; a scan or
+    // an exported image gives essentially none.
+    meta.noTextLayer = totalChars < pages.length * 100;
+    return meta;
+  }
+
+  /**
+   * Score a CV. Parse fidelity is scored on its own because it is what decides
+   * whether anything else gets read at all; keyword coverage is only scored
+   * when there is a job ad to compare against.
+   */
+  function score(opts) {
+    const resume = String(opts.resume || "");
+    const job = String(opts.job || "");
+    const meta = opts.meta || {};
+
+    const checks = parseChecks(resume, meta);
+    let lost = 0;
+    for (const c of checks) if (!c.ok) lost += PENALTY[c.level] || 0;
+    const parseScore = Math.max(0, 100 - lost);
+
+    const cvLower = strip(resume);
+    const cvWords = cvLower.match(WORD) || [];
+    const cvStemmed = new Set();
+    for (let i = 0; i < cvWords.length; i++) {
+      const a = stem(cvWords[i]);
+      cvStemmed.add(a);
+      if (i + 1 < cvWords.length) cvStemmed.add(a + " " + stem(cvWords[i + 1]));
+      if (i + 2 < cvWords.length) cvStemmed.add(a + " " + stem(cvWords[i + 1]) + " " + stem(cvWords[i + 2]));
+    }
+
+    const terms = job.trim() ? jobTerms(job) : [];
+    const matched = [], missing = [];
+    let got = 0, total = 0;
+    for (const t of terms) {
+      const w = t.must ? 2 : t.nice ? .6 : 1;
+      total += w;
+      const hit = hasTerm(cvLower, cvStemmed, t.term);
+      (hit ? matched : missing).push({ term: t.display, canon: t.term, must: t.must, nice: t.nice });
+      if (hit) got += w;
+    }
+    const coverage = total ? got / total : null;
+    const keywordScore = coverage == null ? null : Math.round(coverage * 100);
+
+    // With a job ad, being findable is worth 45 and being relevant 55: a
+    // perfectly formatted CV for the wrong job should not score well, and a
+    // perfect match nobody can parse should not either.
+    const overall = keywordScore == null
+      ? parseScore
+      : Math.round(parseScore * .45 + keywordScore * .55);
+
+    return {
+      engine: "ats",
+      overall,
+      parseScore,
+      keywordScore,
+      checks,
+      matched,
+      missing,
+      terms,
+      wordCount: cvWords.length,
+      hasJob: !!job.trim(),
+    };
+  }
+
+  return { score, jobTerms, jobLines, parseChecks, layout, canon, forms, hasTerm, stem, words, ALIASES, STOP };
+})();
+</script>
+
+<script>
+"use strict";
+const API_BASE = "https://plainly-n6ni.onrender.com";
+const API = API_BASE + "/api/resume";
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const list = a => (!a||!a.length) ? "" : `<ul class="plain">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
@@ -286,10 +865,18 @@ async function readPdf(file){
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = await verifiedWorkerUrl();
   const buf=await file.arrayBuffer();
   const pdf=await window.pdfjsLib.getDocument({data:buf}).promise;
-  let out=[];
+  let out=[]; const pages=[];
   for(let p=1;p<=pdf.numPages;p++){
     const page=await pdf.getPage(p);
     const tc=await page.getTextContent();
+    const vp=page.getViewport({scale:1});
+    // Positions are kept as well as text: where things sit on the page is the
+    // only way to tell a two-column CV from a one-column one, and that single
+    // fact matters more to a screener than anything written on it.
+    pages.push({
+      w: vp.width, h: vp.height,
+      items: tc.items.map(it=>({ x: it.transform[4], y: it.transform[5], width: it.width||0, str: it.str||"" })),
+    });
     // group items into lines by vertical position so bullets/sections survive
     const lines={};
     for(const it of tc.items){
@@ -298,7 +885,7 @@ async function readPdf(file){
     }
     out.push(Object.keys(lines).sort((a,b)=>b-a).map(y=>lines[y].join(" ").replace(/\s+/g," ").trim()).filter(Boolean).join("\n"));
   }
-  return out.join("\n").trim();
+  return { text: out.join("\n").trim(), meta: window.ATS.layout(pages) };
 }
 async function readDocx(file){
   await loadScript(CDN.mammoth.url, CDN.mammoth.sri);
@@ -306,23 +893,30 @@ async function readDocx(file){
   const r=await window.mammoth.extractRawText({arrayBuffer:buf});
   return (r.value||"").trim();
 }
+/* What the PDF reader saw about the page itself. Only a real PDF can tell us
+   this, so it is cleared whenever the text came from anywhere else — a guessed
+   layout verdict would be worse than none. */
+let fileMeta = {};
+
 async function handleFile(file){
   if(!file) return;
   if(file.size > 10*1024*1024){ alert("That file is larger than 10 MB — please upload a smaller CV."); return; }
   const name=file.name.toLowerCase();
   $("#parsing").hidden=false; $("#chip").classList.remove("show");
+  fileMeta = {};
   try{
     let text="";
-    if(name.endsWith(".pdf")) text=await readPdf(file);
+    if(name.endsWith(".pdf")){ const r=await readPdf(file); text=r.text; fileMeta=r.meta; }
     else if(name.endsWith(".docx")) text=await readDocx(file);
     else if(name.endsWith(".doc")) throw new Error("Old .doc files aren't supported — please save as PDF or DOCX.");
     else text=await file.text();
     text=text.replace(/\n{3,}/g,"\n\n").trim();
-    if(text.length<40) throw new Error("Couldn't read much text from that file. If it's a scanned image, please paste the text instead.");
+    if(text.length<40 && !fileMeta.noTextLayer) throw new Error("Couldn't read much text from that file. If it's a scanned image, please paste the text instead.");
     $("#cv").value=text;
     $("#chipName").textContent=`${file.name} — ${text.length.toLocaleString()} characters read`;
     $("#chip").classList.add("show");
   }catch(e){
+    fileMeta = {};
     alert(e.message||"Couldn't read that file. Try a PDF, DOCX or plain text — or paste the text.");
   }finally{ $("#parsing").hidden=true; }
 }
@@ -333,28 +927,188 @@ $("#file").addEventListener("change",e=>handleFile(e.target.files[0]));
 ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault(); drop.classList.add("over");}));
 ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault(); drop.classList.remove("over");}));
 drop.addEventListener("drop",e=>handleFile(e.dataTransfer.files[0]));
-$("#chipX").addEventListener("click",()=>{ $("#chip").classList.remove("show"); $("#file").value=""; $("#cv").value=""; });
+$("#chipX").addEventListener("click",()=>{ $("#chip").classList.remove("show"); $("#file").value=""; $("#cv").value=""; fileMeta={}; });
+
+/* ---------------- the job, from a link ----------------
+   The browser cannot fetch a job ad itself: every job board sets CORS headers
+   that forbid it, so the request is made server-side. Plenty of boards then
+   refuse *that* too — LinkedIn and Indeed in particular serve a login wall to
+   anything that is not a signed-in browser — so the failure has to be honest
+   and land the user back on pasting, rather than pretending. */
+async function fetchJob(){
+  const url=$("#joburl").value.trim();
+  const note=$("#urlnote");
+  const show=(msg,bad)=>{ note.hidden=false; note.className="urlnote"+(bad?" bad":""); note.textContent=msg; };
+  if(!url){ show("Paste a link first, or just paste the job ad text below.",true); return; }
+  let host="";
+  try{ const u=new URL(url); if(!/^https?:$/.test(u.protocol)) throw 0; host=u.hostname.replace(/^www\./,""); }
+  catch{ show("That doesn't look like a web address.",true); return; }
+
+  $("#fetchjob").disabled=true;
+  show("Fetching the job ad…",false);
+  try{
+    const r=await fetch(API_BASE+"/api/job",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const d=await r.json();
+    if(!r.ok||!d.text) throw new Error(d.error||"Couldn't read that page.");
+    $("#job").value=d.text;
+    show(`Read ${d.text.length.toLocaleString()} characters from ${esc(d.host||host)}. Check it looks right, and trim anything that isn't the job.`,false);
+  }catch(e){
+    show((e.message||"Couldn't read that page.")+" Open the ad, copy the text, and paste it below instead.",true);
+  }finally{ $("#fetchjob").disabled=false; }
+}
+$("#fetchjob").addEventListener("click",fetchJob);
+$("#joburl").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); fetchJob(); }});
+
+/* ---------------- rendering ---------------- */
+const ENGINE = () => (document.querySelector('input[name="engine"]:checked')||{value:"ats"}).value;
+const ringHtml = (s,label,sub) => `<div class="score">
+  <div class="ring" style="--v:${s}; --sc:${col(s)}"><b>${s}<span style="font-size:.9rem">%</span></b></div>
+  <div><h2 style="font-size:1.2rem">${esc(label)}</h2><p style="color:var(--muted);max-width:460px">${esc(sub||"")}</p></div>
+</div>`;
+const bar = (label,v) => `<div class="bar"><div class="lab"><span>${esc(label)}</span><span>${v}%</span></div>
+  <div class="track"><div class="fill" style="width:${Math.max(2,v)}%;background:${col(v)}"></div></div></div>`;
+
+const LVL = { critical:{t:"Critical",c:"var(--bad)"}, major:{t:"Major",c:"var(--warn)"}, minor:{t:"Minor",c:"var(--text-3)"} };
+
+function renderAts(r){
+  const bad=r.checks.filter(c=>!c.ok), good=r.checks.filter(c=>c.ok);
+  const verdict = r.overall>=75 ? "This should get through screening and read as relevant."
+    : r.overall>=50 ? "It will probably parse, but it is leaving points on the table."
+    : "This is likely to be filtered out before a person sees it.";
+
+  let h=`<div class="panel">${ringHtml(r.overall,"ATS score",verdict)}<div class="bars">
+    ${bar("Machine-readable", r.parseScore)}
+    ${r.keywordScore==null ? "" : bar("Matches this job", r.keywordScore)}
+  </div>`;
+
+  if(r.keywordScore==null) h+=`<p class="hint">No job ad given, so this is machine-readability only. Add the job to score how well you match it.</p>`;
+
+  if(bad.length){
+    h+=`<div class="sec">What a screener would trip on</div>`;
+    for(const c of bad){
+      const L=LVL[c.level]||LVL.minor;
+      h+=`<div class="chk"><span class="mark" style="background:${L.c}">!</span><div>
+        <div class="t">${esc(c.title)}<span class="lvl" style="background:${L.c};color:#fff">${L.t}</span></div>
+        <div class="f">${esc(c.fix)}</div></div></div>`;
+    }
+  }
+  if(good.length){
+    h+=`<details class="why"><summary>${good.length} check${good.length===1?"":"s"} passed</summary><div>`;
+    for(const c of good) h+=`<div class="chk ok"><span class="mark" style="background:var(--good)">\u2713</span><div><div class="t">${esc(c.title)}</div></div></div>`;
+    h+=`</div></details>`;
+  }
+
+  if(r.hasJob){
+    const must=r.missing.filter(m=>m.must), rest=r.missing.filter(m=>!m.must);
+    if(r.missing.length){
+      h+=`<div class="sec">Words from the job ad that are not in your CV</div><div class="kw">`;
+      h+=[...must,...rest].map(m=>`<span>${esc(m.term)}${m.must?`<em>required</em>`:m.nice?`<em>nice to have</em>`:""}</span>`).join("");
+      h+=`</div><p class="hint">Add only the ones that are genuinely true of you — then use the job ad's exact wording, because the match is literal.</p>`;
+    }
+    if(r.matched.length){
+      h+=`<div class="sec">Already covered</div><div class="kw have">${r.matched.map(m=>`<span>${esc(m.term)}</span>`).join("")}</div>`;
+    }
+  }
+
+  h+=`<details class="why"><summary>How this number is worked out</summary><div>
+    Machine-readability is 100 less a penalty for each problem found — 14 for a critical one, 7 for a major, 3 for a minor.
+    Keyword coverage is the share of the job ad's terms your CV contains, counting a required term twice and a
+    nice-to-have one less. ${r.hasJob?"The two are combined 45/55.":"With no job ad, the score is machine-readability alone."}
+    Abbreviations count as their full form, so K8s matches Kubernetes and JS matches JavaScript.
+    Nothing here is sent anywhere, and the same CV always gives the same number.
+  </div></details>
+  <div style="margin-top:18px"><button class="btn ghost" id="copy">Copy full report</button></div>
+  <div class="enginfo">Scored by the <b>ATS check</b> — deterministic, computed in your browser. Nothing was uploaded.</div>
+  </div>`;
+  return h;
+}
+
+function atsReportText(r){
+  const L=[`ResumeFit — ATS check — ${r.overall}%`,
+    `Machine-readable: ${r.parseScore}%`+(r.keywordScore==null?"":`   Matches this job: ${r.keywordScore}%`),""];
+  const bad=r.checks.filter(c=>!c.ok);
+  if(bad.length){ L.push("Problems:"); bad.forEach(c=>L.push(`  [${c.level}] ${c.title}`,`      ${c.fix}`)); L.push(""); }
+  if(r.missing.length) L.push("Missing terms: "+r.missing.map(m=>m.term+(m.must?" (required)":"")).join(", "),"");
+  if(r.matched.length) L.push("Covered: "+r.matched.map(m=>m.term).join(", "));
+  return L.join("\n");
+}
+
+function renderHr(d){
+  const cats=d.scores||{};
+  const order=[["open_source","Open source",35],["self_projects","Self projects",30],["production","Production experience",25],["technical_skills","Technical skills",10]];
+  const base=order.reduce((a,[k])=>a+(cats[k]?.score||0),0);
+  const bonus=d.bonus_points?.total||0, ded=d.deductions?.total||0;
+  const total=Math.max(-20,Math.min(120,base+bonus-ded));
+  const pct=Math.max(0,Math.min(100,Math.round(total/120*100)));
+
+  let h=`<div class="panel">${ringHtml(pct,`${total} of 120 on HackerRank's rubric`,d.verdict||"")}<div class="bars">`;
+  for(const [k,label,max] of order){
+    const v=cats[k]?.score||0;
+    h+=`<div class="bar"><div class="lab"><span>${esc(label)}</span><span>${v} / ${max}</span></div>
+      <div class="track"><div class="fill" style="width:${Math.max(2,Math.round(v/max*100))}%;background:${col(Math.round(v/max*100))}"></div></div>
+      ${cats[k]?.evidence?`<div class="f" style="color:var(--text-2);font-size:13.5px;margin-top:5px">${esc(cats[k].evidence)}</div>`:""}</div>`;
+  }
+  h+=`</div>`;
+  if(bonus) h+=`<div class="sec">Bonus (+${bonus})</div><p style="color:var(--text-2);font-size:14px">${esc(d.bonus_points?.breakdown||"")}</p>`;
+  if(ded) h+=`<div class="sec">Deductions (−${ded})</div><p style="color:var(--text-2);font-size:14px">${esc(d.deductions?.reasons||"")}</p>`;
+  if(d.key_strengths?.length) h+=`<div class="sec">Key strengths</div>${list(d.key_strengths)}`;
+  if(d.areas_for_improvement?.length) h+=`<div class="sec">Areas for improvement</div>${list(d.areas_for_improvement)}`;
+
+  h+=`<details class="why"><summary>What this rubric actually is</summary><div>
+    This is the rubric from <b>interviewstreet/hiring-agent</b>, the tool HackerRank open-sourced (MIT) and which
+    people refer to as "HackerRank's ATS". Its own README says plainly that it is <b>not an ATS</b>: it was built to
+    rank the 50–60,000 intern applications HackerRank receives a year so humans know which to read first.
+    <br><br>
+    Two things follow. Open source and personal projects are 65 of the 100 base points, so it scores an engineer whose
+    best work sits in a private company repo far below a student with a busy GitHub — that is the rubric working as
+    designed, not a bug. And the original runs six chained model calls whose scores swing by around ±15 points on
+    identical input, so treat any single number here as a rough band, not a measurement.
+    <br><br>
+    This runs the published rubric against your CV text only. It does not read your GitHub, which the original does
+    and which drives much of its open-source score.
+  </div></details>
+  <div class="enginfo">Scored by the <b>HackerRank rubric</b> — an intern-screening rubric, not a general ATS, and not a hiring decision.</div>
+  </div>`;
+  return h;
+}
 
 async function run(){
-  const resume=$("#cv").value.trim(), job=$("#job").value.trim();
+  const resume=$("#cv").value.trim(), job=$("#job").value.trim(), eng=ENGINE();
   if(resume.length<60){ $("#out").innerHTML=`<div class="panel"><div class="err">Paste more of your CV so it can be assessed properly.</div></div>`; return; }
+
+  if(eng==="ats"){
+    // No network, no waiting: this one is arithmetic and belongs on this machine.
+    const r=window.ATS.score({resume,job,meta:fileMeta});
+    $("#out").innerHTML=renderAts(r);
+    $("#copy").addEventListener("click",()=>{
+      navigator.clipboard.writeText(atsReportText(r)).then(()=>{$("#copy").textContent="Copied ✓";setTimeout(()=>$("#copy").textContent="Copy full report",1500);});
+    });
+    $("#out").scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+
   $("#go").disabled=true;
-  $("#out").innerHTML=`<div class="panel"><div class="loading"><div class="spin"></div><b>Reading your CV against the job…</b></div><p class="hint">First run can take ~30s while the free server wakes up.</p></div>`;
+  $("#out").innerHTML=`<div class="panel"><div class="loading"><div class="spin"></div><b>${eng==="hr"?"Scoring against HackerRank's rubric…":"Reading your CV against the job…"}</b></div><p class="hint">First run can take ~30s while the free server wakes up.</p></div>`;
   try{
-    const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resume,job})});
+    const r=await fetch(eng==="hr"?API_BASE+"/api/resume-hr":API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resume,job})});
     const d=await r.json(); if(!r.ok) throw new Error(d.error||"Something went wrong.");
+
+    if(eng==="hr"){
+      $("#out").innerHTML=renderHr(d);
+      $("#out").scrollIntoView({behavior:"smooth",block:"start"});
+      return;
+    }
+
     const s=Math.max(0,Math.min(100,Math.round(d.match_score??0)));
-    let h=`<div class="panel"><div class="score">
-      <div class="ring" style="--v:${s}; --sc:${col(s)}"><b>${s}<span style="font-size:.9rem">%</span></b></div>
-      <div><h2 style="font-size:1.2rem">Match for this role</h2><p style="color:var(--muted);max-width:460px">${esc(d.verdict||"")}</p></div>
-    </div>`;
+    let h=`<div class="panel">${ringHtml(s,"Match for this role",d.verdict||"")}`;
     if(d.missing_keywords?.length) h+=`<div class="sec">Keywords you're missing</div><div class="kw">${d.missing_keywords.map(k=>`<span>${esc(k)}</span>`).join("")}</div><p class="hint">Only add these if they're genuinely true of you — then use the exact wording.</p>`;
     if(d.strengths?.length) h+=`<div class="sec">What's working</div>${list(d.strengths)}`;
     if(d.gaps?.length){ h+=`<div class="sec">Gaps &amp; how to close them</div>`; d.gaps.forEach(g=>h+=`<div class="gap"><b>${esc(g.issue)}</b><div class="fix">${esc(g.fix)}</div></div>`); }
     if(d.ats_issues?.length) h+=`<div class="sec">Screening / formatting issues</div>${list(d.ats_issues)}`;
     if(d.rewrite_suggestions?.length){ h+=`<div class="sec">✍️ Stronger rewrites</div>`; d.rewrite_suggestions.forEach(x=>h+=`<div class="rw"><div class="b">${esc(x.before)}</div><div class="a">${esc(x.after)}</div></div>`); }
     if(d.summary_line) h+=`<div class="sec">A summary line you could use</div><div class="sumline">${esc(d.summary_line)}</div>`;
-    h+=`<div style="margin-top:18px"><button class="btn ghost" id="copy">Copy full report</button></div></div>`;
+    h+=`<div style="margin-top:18px"><button class="btn ghost" id="copy">Copy full report</button></div>
+      <div class="enginfo">Written by the <b>AI review</b> — a language model's judgement, so it will not say exactly the same thing twice. For a number you can reproduce, use the ATS check.</div></div>`;
     $("#out").innerHTML=h;
     $("#copy").addEventListener("click",()=>{
       const L=[`ResumeFit — ${s}% match`, d.verdict||"", ""];
