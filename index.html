@@ -948,7 +948,9 @@ async function fetchJob(){
   show("Fetching the job ad…",false);
   try{
     const r=await fetch(API_BASE+"/api/job",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
-    const d=await r.json();
+    let d;
+    try{ d=await r.json(); }
+    catch{ throw new Error("The free server is busy or waking up."); }
     if(!r.ok||!d.text) throw new Error(d.error||"Couldn't read that page.");
     $("#job").value=d.text;
     show(`Read ${d.text.length.toLocaleString()} characters from ${esc(d.host||host)}. Check it looks right, and trim anything that isn't the job.`,false);
@@ -1091,7 +1093,15 @@ async function run(){
   $("#out").innerHTML=`<div class="panel"><div class="loading"><div class="spin"></div><b>${eng==="hr"?"Scoring against HackerRank's rubric…":"Reading your CV against the job…"}</b></div><p class="hint">First run can take ~30s while the free server wakes up.</p></div>`;
   try{
     const r=await fetch(eng==="hr"?API_BASE+"/api/resume-hr":API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({resume,job})});
-    const d=await r.json(); if(!r.ok) throw new Error(d.error||"Something went wrong.");
+    // A free-tier server that is waking, busy or restarting answers with its own
+    // HTML error page. Parsing that as JSON throws a message about an unexpected
+    // "<", which tells the reader nothing they can act on.
+    let d;
+    try{ d=await r.json(); }
+    catch{ throw new Error(r.status>=500
+      ? "The free server is busy or waking up. Try again in a moment — or use the ATS check, which needs no server at all."
+      : "That didn't come back in a form the page could read."); }
+    if(!r.ok) throw new Error(d.error||"Something went wrong.");
 
     if(eng==="hr"){
       $("#out").innerHTML=renderHr(d);
